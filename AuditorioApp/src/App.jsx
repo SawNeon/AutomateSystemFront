@@ -1,198 +1,208 @@
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import Panel from "./components/Panel";
 import IconButton from "./components/IconButton";
+import StatusBar from "./components/StatusBar";
+import {
+  BulbIcon,
+  MinusIcon,
+  PlusIcon,
+  PresentationIcon,
+  SpeakerIcon,
+  SpeakerMuteIcon,
+} from "./components/icons";
+import { JOIN_MAP, analogicoMapeado, digitalMapeado } from "./config/joinMap";
+import { useAv2 } from "./hooks/useAv2";
 import "./App.css";
 
-function BulbIcon() {
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-      <path
-        d="M9 21h6M10 17h4M8.5 14.5c-1.6-1.3-2.5-3-2.5-5
-           a6 6 0 1 1 12 0c0 2-1 3.7-2.5 5
-           -.7.6-1.2 1.2-1.5 2H10c-.3-.8-.8-1.4-1.5-2Z"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-function PresentationIcon() {
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-      <path
-        d="M4 4h16v10H4V4Zm8 10v6m-4 0h8"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-function SpeakerMuteIcon() {
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-      <path
-        d="M11 5 7 9H4v6h3l4 4V5Zm7 4 2 2m0-2-2 2"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-function DotsIcon() {
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-      <path
-        d="M6 12h.01M12 12h.01M18 12h.01"
-        stroke="currentColor"
-        strokeWidth="3"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
-function PlusIcon() {
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-      <path
-        d="M12 5v14M5 12h14"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
-function MinusIcon() {
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-      <path
-        d="M5 12h14"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
+const AVISO_NAO_MAPEADO =
+  "Join ainda não mapeado. Preencha src/config/joinMap.js com o resultado " +
+  "da sessão de campo.";
 
 export default function App() {
-  const [presentationOn, setPresentationOn] = useState(false);
+  const av2 = useAv2();
+  const {
+    status,
+    erro,
+    carregando,
+    registrado,
+    travado,
+    podeComandar,
+    pendentes,
+    pulsar,
+    definirVolume,
+    recarregar,
+    digital,
+    analogicoPercentual,
+  } = av2;
 
-  const [volume, setVolume] = useState(75);
-  const [muted, setMuted] = useState(false);
+  /**
+   * Dispara um controle digital. Nao altera estado local: quem acende o botao e
+   * o feedback da controladora, na proxima consulta.
+   */
+  function acionar(controle) {
+    if (!digitalMapeado(controle)) return;
+    pulsar(controle.press);
+  }
 
-  const [hdmiScene, setHdmiScene] = useState(0); // 0..2
-  const [lightScene, setLightScene] = useState(0); // 0..2
-  const lightStatus = useMemo(() => (lightScene === 0 ? "LIGADO" : "LIGADO"), [lightScene]);
+  function propsDigital(controle, rotulo) {
+    const mapeado = digitalMapeado(controle);
+    return {
+      active: mapeado && digital(controle.feedback),
+      disabled: !mapeado || !podeComandar,
+      pending: mapeado ? Boolean(pendentes[`d${controle.press}`]) : false,
+      onClick: () => acionar(controle),
+      ariaLabel: rotulo,
+      title: mapeado ? `${rotulo} (join ${controle.press})` : AVISO_NAO_MAPEADO,
+    };
+  }
 
-  const shownVolume = muted ? 0 : volume;
+  // ------------------------------------------------------------------ volume
+  const volumeJoin = JOIN_MAP.audio.volume;
+  const volumeMapeado = analogicoMapeado(volumeJoin);
+  const volumeDaControladora = analogicoPercentual(volumeJoin.feedback);
+  const mudo = digitalMapeado(JOIN_MAP.audio.mute)
+    ? digital(JOIN_MAP.audio.mute.feedback)
+    : false;
+
+  // valor mostrado enquanto o dedo esta no slider; fora disso manda a AV2
+  const [arrastando, setArrastando] = useState(null);
+  useEffect(() => {
+    if (arrastando === null) return;
+    const t = setTimeout(() => setArrastando(null), 4000);
+    return () => clearTimeout(t);
+  }, [arrastando]);
+
+  // so ha valor real se o dedo esta no slider ou se a controladora reportou
+  const temValorDeVolume = arrastando !== null || volumeDaControladora !== null;
+  const volumeExibido = arrastando ?? volumeDaControladora ?? 0;
+
+  function comitarVolume(valor) {
+    if (!volumeMapeado) return;
+    definirVolume(volumeJoin.analog, valor);
+    setArrastando(null);
+  }
+
+  function ajustarVolume(delta) {
+    if (!volumeMapeado) return;
+    const base = volumeDaControladora ?? 0;
+    comitarVolume(Math.min(100, Math.max(0, base + delta)));
+  }
+
+  const volumeIndisponivel = !volumeMapeado || !podeComandar;
 
   return (
     <div className="app">
       <div className="stage">
+        <StatusBar
+          status={status}
+          erro={erro}
+          carregando={carregando}
+          registrado={registrado}
+          travado={travado}
+          onRecarregar={recarregar}
+        />
+
         <div className="grid">
-          {/* Preview / Placeholder */}
+          {/* Preview / espaco reservado */}
           <Panel title="" className="p-preview">
             <div className="previewBox" />
           </Panel>
 
-          {/* Apresentação */}
-          <Panel title="Apresentação" className="p-presentation">
+          {/* Apresentacao */}
+          <Panel
+            title="Apresentação"
+            className="p-presentation"
+            footer={
+              digitalMapeado(JOIN_MAP.apresentacao.ligar) ? null : (
+                <span className="semMapa">sem join mapeado</span>
+              )
+            }
+          >
             <div className="stack">
-              <button
-                className={`pillBtn ${presentationOn ? "is-primary" : ""}`}
-                onClick={() => setPresentationOn(true)}
-              >
-                LIGAR
-              </button>
-              <button
-                className={`pillBtn ${!presentationOn ? "is-primary" : ""}`}
-                onClick={() => setPresentationOn(false)}
-              >
-                DESLIGAR
-              </button>
+              <PillButton
+                rotulo="LIGAR"
+                controle={JOIN_MAP.apresentacao.ligar}
+                av2={av2}
+                onAcionar={acionar}
+              />
+              <PillButton
+                rotulo="DESLIGAR"
+                controle={JOIN_MAP.apresentacao.desligar}
+                av2={av2}
+                onAcionar={acionar}
+              />
             </div>
           </Panel>
 
-          {/* Controle de Áudio */}
-          <Panel title="Controle de Audio" className="p-audio">
+          {/* Controle de audio */}
+          <Panel
+            title="Controle de Áudio"
+            className="p-audio"
+            footer={
+              volumeMapeado ? null : <span className="semMapa">sem join mapeado</span>
+            }
+          >
             <div className="audioTop">
               <input
                 className="slider"
                 type="range"
                 min="0"
                 max="100"
-                value={shownVolume}
-                onChange={(e) => setVolume(Number(e.target.value))}
-                disabled={muted}
+                value={volumeExibido}
+                disabled={volumeIndisponivel}
+                aria-label="Volume"
+                onChange={(e) => setArrastando(Number(e.target.value))}
+                onPointerUp={(e) => comitarVolume(Number(e.currentTarget.value))}
+                onKeyUp={(e) => comitarVolume(Number(e.currentTarget.value))}
               />
-              <div className="percent">{shownVolume} %</div>
+              <div className="percent">
+                {temValorDeVolume ? `${volumeExibido} %` : "--"}
+              </div>
             </div>
 
             <div className="audioBtns">
-              <IconButton
-                active={muted}
-                onClick={() => setMuted((v) => !v)}
-                ariaLabel="Mute"
-              >
-                <SpeakerMuteIcon />
+              <IconButton {...propsDigital(JOIN_MAP.audio.mute, "Mudo")}>
+                {mudo ? <SpeakerMuteIcon /> : <SpeakerIcon />}
               </IconButton>
 
               <IconButton
-                onClick={() => setVolume((v) => Math.min(100, v + 5))}
-                ariaLabel="Volume +"
+                onClick={() => ajustarVolume(5)}
+                disabled={volumeIndisponivel}
+                pending={Boolean(pendentes[`a${volumeJoin.analog}`])}
+                ariaLabel="Aumentar volume"
+                title={volumeMapeado ? "Volume +5%" : AVISO_NAO_MAPEADO}
               >
                 <PlusIcon />
               </IconButton>
 
               <IconButton
-                onClick={() => setVolume((v) => Math.max(0, v - 5))}
-                ariaLabel="Volume -"
+                onClick={() => ajustarVolume(-5)}
+                disabled={volumeIndisponivel}
+                pending={Boolean(pendentes[`a${volumeJoin.analog}`])}
+                ariaLabel="Diminuir volume"
+                title={volumeMapeado ? "Volume -5%" : AVISO_NAO_MAPEADO}
               >
                 <MinusIcon />
-              </IconButton>
-
-              <IconButton onClick={() => {}} ariaLabel="Mais opções">
-                <DotsIcon />
               </IconButton>
             </div>
           </Panel>
 
           {/* Matriz HDMI */}
-          <Panel title="Matriz HDMI" className="p-hdmi">
+          <Panel
+            title="Matriz HDMI"
+            className="p-hdmi"
+            footer={
+              JOIN_MAP.hdmi.cenas.some(digitalMapeado) ? null : (
+                <span className="semMapa">sem join mapeado</span>
+              )
+            }
+          >
             <div className="row3">
-              <IconButton
-                active={hdmiScene === 0}
-                onClick={() => setHdmiScene(0)}
-                ariaLabel="HDMI Cena 1"
-              >
-                <PresentationIcon />
-              </IconButton>
-              <IconButton
-                active={hdmiScene === 1}
-                onClick={() => setHdmiScene(1)}
-                ariaLabel="HDMI Cena 2"
-              >
-                <PresentationIcon />
-              </IconButton>
-              <IconButton
-                active={hdmiScene === 2}
-                onClick={() => setHdmiScene(2)}
-                ariaLabel="HDMI Cena 3"
-              >
-                <PresentationIcon />
-              </IconButton>
+              {JOIN_MAP.hdmi.cenas.map((cena, i) => (
+                <IconButton key={i} {...propsDigital(cena, `HDMI ${cena.label}`)}>
+                  <PresentationIcon />
+                </IconButton>
+              ))}
             </div>
           </Panel>
 
@@ -200,34 +210,71 @@ export default function App() {
           <Panel title="Luz" className="p-light">
             <div className="lightWrap">
               <div className="row3">
-                <IconButton
-                  active={lightScene === 0}
-                  onClick={() => setLightScene(0)}
-                  ariaLabel="Luz Cena 1"
-                >
-                  <BulbIcon />
-                </IconButton>
-                <IconButton
-                  active={lightScene === 1}
-                  onClick={() => setLightScene(1)}
-                  ariaLabel="Luz Cena 2"
-                >
-                  <BulbIcon />
-                </IconButton>
-                <IconButton
-                  active={lightScene === 2}
-                  onClick={() => setLightScene(2)}
-                  ariaLabel="Luz Cena 3"
-                >
-                  <BulbIcon />
-                </IconButton>
+                {JOIN_MAP.luz.cenas.map((cena, i) => (
+                  <IconButton key={i} {...propsDigital(cena, `Luz ${cena.label}`)}>
+                    <BulbIcon />
+                  </IconButton>
+                ))}
               </div>
 
-              <div className="statusPill">{lightStatus}</div>
+              <LuzStatus av2={av2} />
             </div>
           </Panel>
         </div>
       </div>
     </div>
   );
+}
+
+/** Botao em pilula, com os mesmos estados do IconButton. */
+function PillButton({ rotulo, controle, av2, onAcionar }) {
+  const mapeado = digitalMapeado(controle);
+  const ativo = mapeado && av2.digital(controle.feedback);
+  const pendente = mapeado && Boolean(av2.pendentes[`d${controle.press}`]);
+  const desabilitado = !mapeado || !av2.podeComandar;
+
+  const classes = [
+    "pillBtn",
+    ativo ? "is-primary" : "",
+    pendente ? "is-pending" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  return (
+    <button
+      type="button"
+      className={classes}
+      disabled={desabilitado || pendente}
+      aria-pressed={ativo}
+      aria-busy={pendente}
+      title={mapeado ? `${rotulo} (join ${controle.press})` : AVISO_NAO_MAPEADO}
+      onClick={() => onAcionar(controle)}
+    >
+      {rotulo}
+    </button>
+  );
+}
+
+/**
+ * Estado da luz segundo a controladora -- nao um texto fixo.
+ *
+ * Antes era a constante "LIGADO" num useState que ninguem atualizava: dizia
+ * LIGADO com a luz apagada.
+ */
+function LuzStatus({ av2 }) {
+  const cenaAtiva = JOIN_MAP.luz.cenas.find(
+    (c) => digitalMapeado(c) && av2.digital(c.feedback),
+  );
+
+  if (!av2.registrado) {
+    return <div className="statusPill statusPill--off">SEM CONEXÃO</div>;
+  }
+  if (cenaAtiva) {
+    return <div className="statusPill">{cenaAtiva.label.toUpperCase()}</div>;
+  }
+  if (JOIN_MAP.luz.cenas.some(digitalMapeado)) {
+    return <div className="statusPill statusPill--off">NENHUMA CENA</div>;
+  }
+  return <div className="statusPill statusPill--off">NÃO MAPEADO</div>;
 }

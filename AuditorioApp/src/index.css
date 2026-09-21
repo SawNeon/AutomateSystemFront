@@ -1,49 +1,40 @@
-body {
+/*
+ * Reset e tipografia. Estilos de componente ficam em App.css.
+ *
+ * Antes havia aqui um seletor `button { ... }` global com padding e
+ * `margin: auto 20px`, que vazava para .iconBtn e .pillBtn e quebrava o
+ * espacamento do grid e a forma circular dos botoes de icone. Tambem havia uma
+ * regra `herader` (typo de `header`) que nunca casou com nada.
+ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
   margin: 0;
-  background-color: #000000;
 }
-herader {
-  background-color: #282c34;
-  min-height: 10vh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  font-size: calc(10px + 2vmin);
-  color: white;
+
+body {
+  background-color: #0d0d0f;
+  color: #e7eefc;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
+
 button {
-  background: #000000;
-  border: none;
-  border-radius: 12px;
-  background-color: #2C2E33;
-  color: #FFFFFF;
-  cursor: pointer;
-  display: inline-block;
-  font-family: 'Outfit', sans-serif;
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 24px;
-  padding: 12px 24px;
-  text-align: center;
-  text-decoration: none;
-  transition: all 0.3s ease;
-  margin: auto 20px;
+  font: inherit;
+  color: inherit;
 }
 
-button img {
-  width: 250px;
-  height: 250px;
-  object-fit: contain;
-}
-
-main {
-  background-color: #0D0D0F;
-  min-height: 90vh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  font-size: calc(10px + 2vmin);
-  color: #333;
+/* Foco visivel: a tela e usada em tablet, mas tambem por teclado. */
+:where(button, input, [tabindex]):focus-visible {
+  outline: 2px solid #39ff14;
+  outline-offset: 2px;
 }
