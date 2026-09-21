@@ -3,16 +3,6 @@ import * as api from "../api/av2Client";
 
 const INTERVALO_MS = 1500;
 
-/**
- * Liga a tela ao estado real da controladora.
- *
- * A regra desta camada: **o estado dos controles vem do feedback da AV2, nunca
- * do clique.** A versao anterior da tela alternava estado local no onClick, o
- * que fazia tudo parecer funcionando mesmo sem nada chegar na controladora --
- * o mesmo defeito que o backend tinha ao devolver HTTP 200 sem conexao.
- *
- * O clique so envia. Quem muda o botao e a resposta do equipamento.
- */
 export function useAv2() {
   const [status, setStatus] = useState(null);
   const [feedback, setFeedback] = useState({
@@ -43,7 +33,6 @@ export function useAv2() {
       });
       setErro(null);
 
-      // ao registrar pela primeira vez, pede o estado completo dos joins
       if (novoStatus?.registered && !jaRecarregou.current) {
         jaRecarregou.current = true;
         api.recarregarFeedback().catch(() => {});
@@ -69,7 +58,6 @@ export function useAv2() {
     };
   }, [consultar]);
 
-  /** Marca um controle como "enviado, aguardando feedback". */
   const marcarPendente = useCallback((chave, ativo) => {
     setPendentes((anterior) => {
       if (ativo) return { ...anterior, [chave]: true };
@@ -85,7 +73,7 @@ export function useAv2() {
       setErro(null);
       try {
         await acao();
-        // nao mexe no estado do botao: espera o feedback da controladora
+
         await consultar();
       } catch (e) {
         setErro(e);
@@ -112,7 +100,6 @@ export function useAv2() {
     [executar],
   );
 
-  /** Estado de um join digital segundo a controladora. */
   const digital = useCallback(
     (join) => {
       if (!Number.isInteger(join)) return false;
@@ -121,7 +108,6 @@ export function useAv2() {
     [feedback],
   );
 
-  /** Valor de um join analogico, em 0..100. */
   const analogicoPercentual = useCallback(
     (join) => {
       if (!Number.isInteger(join)) return null;
@@ -142,7 +128,7 @@ export function useAv2() {
     carregando,
     registrado,
     travado,
-    /** Da para enviar comando agora? */
+
     podeComandar: registrado && !travado,
     pendentes,
     pulsar,

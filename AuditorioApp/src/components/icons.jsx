@@ -1,5 +1,3 @@
-/** Icones da interface. Extraidos de App.jsx para deixar a tela legivel. */
-
 const base = {
   width: 22,
   height: 22,

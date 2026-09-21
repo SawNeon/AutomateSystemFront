@@ -35,10 +35,6 @@ export default function App() {
     analogicoPercentual,
   } = av2;
 
-  /**
-   * Dispara um controle digital. Nao altera estado local: quem acende o botao e
-   * o feedback da controladora, na proxima consulta.
-   */
   function acionar(controle) {
     if (!digitalMapeado(controle)) return;
     pulsar(controle.press);
@@ -56,7 +52,6 @@ export default function App() {
     };
   }
 
-  // ------------------------------------------------------------------ volume
   const volumeJoin = JOIN_MAP.audio.volume;
   const volumeMapeado = analogicoMapeado(volumeJoin);
   const volumeDaControladora = analogicoPercentual(volumeJoin.feedback);
@@ -64,7 +59,6 @@ export default function App() {
     ? digital(JOIN_MAP.audio.mute.feedback)
     : false;
 
-  // valor mostrado enquanto o dedo esta no slider; fora disso manda a AV2
   const [arrastando, setArrastando] = useState(null);
   useEffect(() => {
     if (arrastando === null) return;
@@ -72,7 +66,6 @@ export default function App() {
     return () => clearTimeout(t);
   }, [arrastando]);
 
-  // so ha valor real se o dedo esta no slider ou se a controladora reportou
   const temValorDeVolume = arrastando !== null || volumeDaControladora !== null;
   const volumeExibido = arrastando ?? volumeDaControladora ?? 0;
 
@@ -103,12 +96,12 @@ export default function App() {
         />
 
         <div className="grid">
-          {/* Preview / espaco reservado */}
+          {}
           <Panel title="" className="p-preview">
             <div className="previewBox" />
           </Panel>
 
-          {/* Apresentacao */}
+          {}
           <Panel
             title="Apresentação"
             className="p-presentation"
@@ -134,7 +127,7 @@ export default function App() {
             </div>
           </Panel>
 
-          {/* Controle de audio */}
+          {}
           <Panel
             title="Controle de Áudio"
             className="p-audio"
@@ -187,7 +180,7 @@ export default function App() {
             </div>
           </Panel>
 
-          {/* Matriz HDMI */}
+          {}
           <Panel
             title="Matriz HDMI"
             className="p-hdmi"
@@ -206,7 +199,7 @@ export default function App() {
             </div>
           </Panel>
 
-          {/* Luz */}
+          {}
           <Panel title="Luz" className="p-light">
             <div className="lightWrap">
               <div className="row3">
@@ -226,7 +219,6 @@ export default function App() {
   );
 }
 
-/** Botao em pilula, com os mesmos estados do IconButton. */
 function PillButton({ rotulo, controle, av2, onAcionar }) {
   const mapeado = digitalMapeado(controle);
   const ativo = mapeado && av2.digital(controle.feedback);
@@ -256,12 +248,6 @@ function PillButton({ rotulo, controle, av2, onAcionar }) {
   );
 }
 
-/**
- * Estado da luz segundo a controladora -- nao um texto fixo.
- *
- * Antes era a constante "LIGADO" num useState que ninguem atualizava: dizia
- * LIGADO com a luz apagada.
- */
 function LuzStatus({ av2 }) {
   const cenaAtiva = JOIN_MAP.luz.cenas.find(
     (c) => digitalMapeado(c) && av2.digital(c.feedback),

@@ -1,12 +1,5 @@
 import { contarNaoMapeados } from "../config/joinMap";
 
-/**
- * Barra de estado da conexao com a AV2.
- *
- * Existe porque, sem ela, um operador aperta um botao, nada acontece e nao ha
- * como saber por que: backend fora do ar, painel nao registrado, trava de
- * escrita ativa ou join ainda nao mapeado dao todos o mesmo silencio.
- */
 export default function StatusBar({
   status,
   erro,

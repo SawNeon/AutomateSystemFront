@@ -1,12 +1,3 @@
-/*
- * Reset e tipografia. Estilos de componente ficam em App.css.
- *
- * Antes havia aqui um seletor `button { ... }` global com padding e
- * `margin: auto 20px`, que vazava para .iconBtn e .pillBtn e quebrava o
- * espacamento do grid e a forma circular dos botoes de icone. Tambem havia uma
- * regra `herader` (typo de `header`) que nunca casou com nada.
- */
-
 *,
 *::before,
 *::after {
@@ -33,7 +24,6 @@ button {
   color: inherit;
 }
 
-/* Foco visivel: a tela e usada em tablet, mas tambem por teclado. */
 :where(button, input, [tabindex]):focus-visible {
   outline: 2px solid #39ff14;
   outline-offset: 2px;

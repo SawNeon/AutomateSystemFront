@@ -21,11 +21,6 @@
   background: linear-gradient(120deg, #0b7f63 0%, #2f6a5b 38%, #b7862a 100%);
 }
 
-/*
- * Antes: `width: min(1280px,)` -- CSS invalido, a declaracao inteira era
- * descartada e o .stage nao tinha limite de largura nenhum.
- * Tambem tinha `overflow: hidden` no .app, que cortava a barra de status.
- */
 .stage {
   width: min(1280px, 100%);
   max-height: 100%;
@@ -35,8 +30,6 @@
   padding: clamp(12px, 2vw, 22px);
   border-radius: 12px;
 }
-
-/* ------------------------------------------------------------ barra de status */
 
 .statusBar {
   display: flex;
@@ -124,8 +117,6 @@
   cursor: not-allowed;
 }
 
-/* --------------------------------------------------------------------- grid */
-
 .grid {
   flex: 1;
   min-height: 0;
@@ -155,10 +146,6 @@
   font-size: 16px;
 }
 
-/*
- * Antes: `height: calc(100% - 30px)` chutado. Com o painel em flex-column o
- * corpo simplesmente ocupa o espaco que sobra, e o rodape nao e sobreposto.
- */
 .panel__body {
   flex: 1;
   min-height: 0;
@@ -202,8 +189,6 @@
   grid-column: 3;
   grid-row: 2;
 }
-
-/* ------------------------------------------------------------------ botoes */
 
 .stack {
   display: flex;
@@ -252,7 +237,6 @@
   color: #0b1220;
 }
 
-/* Estados que faltavam: sem eles "desligado" e "inutilizavel" eram iguais. */
 .iconBtn:disabled,
 .pillBtn:disabled {
   opacity: 0.35;
@@ -281,8 +265,6 @@
   justify-content: center;
   gap: 16px;
 }
-
-/* ------------------------------------------------------------------- audio */
 
 .audioTop {
   display: flex;
@@ -314,8 +296,6 @@
   margin-top: 18px;
 }
 
-/* --------------------------------------------------------------------- luz */
-
 .lightWrap {
   height: 100%;
   display: flex;
@@ -324,10 +304,6 @@
   gap: 12px;
 }
 
-/*
- * O JSX usava a classe `lightStatus`, que nao existia no CSS -- o texto saia
- * sem estilo nenhum. Agora usa `statusPill`, que estava definida e orfa.
- */
 .statusPill {
   align-self: flex-end;
   padding: 10px 18px;
@@ -344,15 +320,13 @@
   color: var(--muted);
 }
 
-/* ------------------------------------------------ tablet retrato e telas pequenas */
-
 @media (max-width: 900px) {
   .grid {
     grid-template-columns: 1fr;
     grid-template-rows: none;
     gap: 12px;
   }
-  /* o grid fixo de 3 colunas deixava a tela inutilizavel em retrato */
+
   .p-preview,
   .p-presentation,
   .p-audio,
